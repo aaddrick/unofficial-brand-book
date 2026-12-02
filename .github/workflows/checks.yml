@@ -1,0 +1,43 @@
+name: checks
+
+# Cheap gates for what a reviewer cannot see: a malformed manifest, a skill,
+# agent or command whose frontmatter broke, a file path the prompts point at
+# that no longer exists, and an evidence checker that stopped compiling.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Manifests, frontmatter, file references
+        run: python3 scripts/check_configs.py
+
+      - name: Python scripts compile
+        run: python3 -m py_compile scripts/*.py skills/brand-book-template/scripts/*.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Renderer dependencies install and parse
+        working-directory: skills/brand-book-template/render
+        run: |
+          npm ci --ignore-scripts
+          node --check render.mjs

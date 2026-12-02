@@ -1,0 +1,68 @@
+name: plugin loads
+
+# Installs the plugin from this checkout into a scratch Claude Code config and
+# fails if the command, the skill, or any agent is missing. Catches load-layer
+# breakage that JSON validation misses.
+on:
+  pull_request:
+    paths:
+      - .claude-plugin/**
+      - agents/**
+      - commands/**
+      - skills/**
+      - .github/workflows/plugin-load-check.yml
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-load-${{ github.ref }}
+  cancel-in-progress: true
+
+# Pinned so a Claude Code release breaks this workflow on the commit that bumps
+# the pin, not on an unrelated pull request.
+env:
+  CLAUDE_CODE_VERSION: "2.1.333"
+
+jobs:
+  claude-code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Claude Code
+        run: npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+      # Validating the repo root checks only marketplace.json.
+      - name: Manifests pass the official validator
+        run: |
+          claude plugin validate "$GITHUB_WORKSPACE" --strict
+          claude plugin validate "$GITHUB_WORKSPACE/.claude-plugin/plugin.json" --strict
+      - name: Install into a scratch config and find every component
+        run: |
+          export CLAUDE_CONFIG_DIR="$RUNNER_TEMP/claude-scratch"
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          claude plugin marketplace add "$GITHUB_WORKSPACE"
+          claude plugin install unofficial-brand-book@unofficial-brand-book
+          claude plugin list --json | python3 -c '
+          import json, os, sys
+          wanted = "unofficial-brand-book@unofficial-brand-book"
+          hit = [p for p in json.load(sys.stdin) if p.get("id") == wanted and p.get("enabled")]
+          if not hit:
+              print(f"::error::{wanted} did not install and enable"); sys.exit(1)
+          root = hit[0]["installPath"]
+          files = {
+              "commands/brand-book.md": None,
+              "skills/brand-book-template/SKILL.md": "name: brand-book-template",
+          }
+          for a in ["asset-surveyor", "component-builder", "copy-analyst", "demo-designer",
+                    "foundations-researcher", "legal-checker", "visual-surveyor"]:
+              files[f"agents/{a}.md"] = f"name: {a}"
+          for rel, needle in files.items():
+              path = os.path.join(root, rel)
+              if not os.path.isfile(path):
+                  print(f"::error::{rel} missing from the install"); sys.exit(1)
+              if needle and needle not in open(path).read().split("---")[1]:
+                  print(f"::error::{rel} misnamed"); sys.exit(1)
+          print(f"{wanted} enabled at {root}, {len(files)} components found")'

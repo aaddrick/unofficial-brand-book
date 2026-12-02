@@ -1,0 +1,21 @@
+{
+  "name": "unofficial-brand-book",
+  "version": "0.1.0",
+  "description": "Reverse-engineers an unofficial brand book from a public website and renders it as a PDF in the brand's own style. Every claim is tagged stated, observed or inferred, with its source.",
+  "author": {
+    "name": "aaddrick",
+    "url": "https://github.com/aaddrick"
+  },
+  "homepage": "https://github.com/aaddrick/unofficial-brand-book",
+  "repository": "https://github.com/aaddrick/unofficial-brand-book",
+  "license": "Unlicense",
+  "icon": "./.github/assets/icon.png",
+  "keywords": [
+    "brand",
+    "brand-book",
+    "style-guide",
+    "design-tokens",
+    "design-system",
+    "research"
+  ]
+}

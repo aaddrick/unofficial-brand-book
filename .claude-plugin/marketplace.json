@@ -1,0 +1,24 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-marketplace.json",
+  "name": "unofficial-brand-book",
+  "description": "Evidence-tagged brand books for any public website, rendered as a PDF in the brand's own style.",
+  "owner": {
+    "name": "aaddrick",
+    "url": "https://github.com/aaddrick"
+  },
+  "plugins": [
+    {
+      "name": "unofficial-brand-book",
+      "description": "The /brand-book command runs five research agents against a public website (visual, copy, foundations, assets, legal), rebuilds its components from measured tokens, writes a 13-section brand book with every claim tagged stated, observed or inferred, verifies each citation, and renders a designed PDF. Optionally designs pages for a fictional business in the same style.",
+      "source": "./",
+      "category": "design",
+      "keywords": [
+        "brand",
+        "brand-book",
+        "style-guide",
+        "design-tokens",
+        "research"
+      ]
+    }
+  ]
+}
